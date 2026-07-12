@@ -69,7 +69,7 @@ auto query_screen(Database &db, std::function<void()> on_back) -> ftxui::Compone
             hbox(header),
             separator(),
             vbox(rows) | frame | size(HEIGHT, LESS_THAN, 12),
-        });
+        }) | border;
     };
 
     auto render_course_query = [&db, s] {
@@ -97,7 +97,7 @@ auto query_screen(Database &db, std::function<void()> on_back) -> ftxui::Compone
             hbox(header),
             separator(),
             vbox(rows) | frame | size(HEIGHT, LESS_THAN, 12),
-        });
+        }) | border;
     };
 
     auto main_component = Renderer([s, render_student_list, render_course_list, render_student_query,
@@ -111,7 +111,8 @@ auto query_screen(Database &db, std::function<void()> on_back) -> ftxui::Compone
         if (s->query_type == 0) {
             left_panel = vbox({
                 text(" 学生列表") | bold,
-                render_student_list() | border | size(WIDTH, GREATER_THAN, 30) | frame | size(HEIGHT, LESS_THAN, 16),
+                render_student_list() | frame | size(HEIGHT, LESS_THAN, 14),
+                separator(),
                 text("  ↑↓ 选择  Enter 切换查询类型") | dim,
                 text(""),
                 text("  " + std::format("当前: {} ({}) {}",
@@ -119,18 +120,19 @@ auto query_screen(Database &db, std::function<void()> on_back) -> ftxui::Compone
                                       s->students.empty() ? "" : s->students[s->selected_student].student_no.c_str(),
                                       s->students.empty() ? "" : s->students[s->selected_student].class_name.c_str())) |
                     bold,
-            });
+            }) | border | size(WIDTH, GREATER_THAN, 30);
         } else {
             left_panel = vbox({
                 text(" 课程列表") | bold,
-                render_course_list() | border | size(WIDTH, GREATER_THAN, 30) | frame | size(HEIGHT, LESS_THAN, 16),
+                render_course_list() | frame | size(HEIGHT, LESS_THAN, 14),
+                separator(),
                 text("  ↑↓ 选择  Enter 切换查询类型") | dim,
                 text(""),
                 text("  " + std::format("当前: {} ({})",
                                       s->courses.empty() ? "无" : s->courses[s->selected_course].name.c_str(),
                                       s->courses.empty() ? "" : s->courses[s->selected_course].teacher.c_str())) |
                     bold,
-            });
+            }) | border | size(WIDTH, GREATER_THAN, 30);
         }
 
         return vbox({
@@ -139,13 +141,13 @@ auto query_screen(Database &db, std::function<void()> on_back) -> ftxui::Compone
             tabs,
             separator(),
             hbox({
-                left_panel | size(WIDTH, GREATER_THAN, 36),
+                left_panel,
                 separator(),
                 vbox({
                     text((s->query_type == 0) ? " 该学生的课程成绩" : " 该课程的学生成绩") | bold,
                     separator(),
                     (s->query_type == 0) ? render_student_query() : render_course_query(),
-                }) | flex,
+                }),
             }),
             text(""),
             text("  Esc:返回  " + s->status_msg) | dim,
