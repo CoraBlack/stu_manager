@@ -8,12 +8,16 @@
 #include "ftxui/component/component.hpp"
 #include "ftxui/component/event.hpp"
 #include "ftxui/dom/elements.hpp"
+#include "ui/common/nav.h"
+#include "ui/common/status.h"
+#include "ui/common/table.h"
 
 enum class StudentMode { kView, kAdd, kEdit };
 
 auto student_screen(Database &db, std::function<void()> on_back) -> ftxui::Component {
     using namespace ftxui;
 
+    // ---- state ----
     struct State {
         StudentMode mode = StudentMode::kView;
         std::vector<Student> students;
@@ -26,10 +30,12 @@ auto student_screen(Database &db, std::function<void()> on_back) -> ftxui::Compo
     auto s = std::make_shared<State>();
     s->students = db.get_all_students();
 
+    // ---- inputs ----
     auto name_input = Input(&s->input_name, "姓名");
     auto no_input = Input(&s->input_no, "学号");
     auto class_input = Input(&s->input_class, "班级");
 
+    // ---- buttons ----
     auto save_btn = Button("保存", [&db, s] {
         if (s->input_name.empty() || s->input_no.empty() || s->input_class.empty()) {
             s->status_msg = "所有字段不能为空！";
@@ -70,36 +76,19 @@ auto student_screen(Database &db, std::function<void()> on_back) -> ftxui::Compo
 
     auto form_container = Container::Vertical({name_input, no_input, class_input, save_btn, cancel_btn});
 
-    auto render_table = [s] {
-        Elements header = {
-            text(" ID  ") | bold,
-            separator(),
-            text(" 姓名    ") | bold,
-            separator(),
-            text(" 学号        ") | bold,
-            separator(),
-            text(" 班级    ") | bold,
+    // ---- table columns ----
+    auto make_cols = [s] {
+        return std::vector<ColumnDef>{
+            {"ID", 4, [s](int i) { return std::to_string(s->students[i].id); }},
+            {"姓名", 8, [s](int i) { return s->students[i].name; }},
+            {"学号", 12, [s](int i) { return s->students[i].student_no; }},
+            {"班级", 8, [s](int i) { return s->students[i].class_name; }},
         };
-        Elements rows;
-        for (int i = 0; i < static_cast<int>(s->students.size()); ++i) {
-            auto &stu = s->students[i];
-            auto style = (i == s->selected) ? inverted : nothing;
-            auto prefix = (i == s->selected) ? ">" : " ";
-            rows.push_back(hbox({
-                text(std::format("{} {:<4}", prefix, stu.id)) | style,
-                separator(),
-                text(std::format(" {:<8}", stu.name)) | style,
-                separator(),
-                text(std::format(" {:<12}", stu.student_no)) | style,
-                separator(),
-                text(std::format(" {:<8}", stu.class_name)) | style,
-            }));
-        }
-        return vbox({
-            hbox(header),
-            separator(),
-            vbox(rows) | frame | size(HEIGHT, LESS_THAN, 16),
-        });
+    };
+
+    // ---- rendering ----
+    auto render_table = [s, make_cols] {
+        return render_data_table(make_cols(), static_cast<int>(s->students.size()), s->selected, 16);
     };
 
     auto render_form = [s, name_input, no_input, class_input, save_btn, cancel_btn] {
@@ -121,11 +110,7 @@ auto student_screen(Database &db, std::function<void()> on_back) -> ftxui::Compo
                 separator(),
                 render_table(),
                 text(""),
-                hbox({
-                    text("  a:添加  e:编辑  d:删除  Esc:返回") | dim,
-                    text("  "),
-                    text(s->status_msg) | color(Color::Green),
-                }),
+                render_view_status("a:添加  e:编辑  d:删除  Esc:返回", s->status_msg),
             }) | border;
         }
         return vbox({
@@ -133,10 +118,11 @@ auto student_screen(Database &db, std::function<void()> on_back) -> ftxui::Compo
             separator(),
             render_form(),
             text(""),
-            text("  " + s->status_msg) | color(Color::Red),
+            render_form_status(s->status_msg),
         }) | border;
     });
 
+    // ---- events ----
     main_component |= CatchEvent([&db, s, on_back](Event event) {
         if (s->mode == StudentMode::kView) {
             if (event == Event::Escape) { on_back(); return true; }
@@ -167,34 +153,13 @@ auto student_screen(Database &db, std::function<void()> on_back) -> ftxui::Compo
                 }
                 return true;
             }
-            if (event == Event::ArrowUp && s->selected > 0) {
-                --s->selected;
-                return true;
-            }
-            if (event == Event::ArrowDown && s->selected < static_cast<int>(s->students.size()) - 1) {
-                ++s->selected;
-                return true;
-            }
-            if (event == Event::Character('j') && s->selected < static_cast<int>(s->students.size()) - 1) {
-                ++s->selected;
-                return true;
-            }
-            if (event == Event::Character('k') && s->selected > 0) {
-                --s->selected;
-                return true;
-            }
+            return handle_list_navigation(event, s->selected, static_cast<int>(s->students.size()));
         } else {
             if (event == Event::Escape) {
                 s->mode = StudentMode::kView;
                 s->selected = 0;
                 s->status_msg.clear();
                 return true;
-            }
-            if (event == Event::Tab) {
-                return false;
-            }
-            if (event == Event::Return) {
-                return false;
             }
         }
         return false;

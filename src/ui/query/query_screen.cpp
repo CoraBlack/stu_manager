@@ -1,4 +1,4 @@
-#include "query_screen.h"
+#include "ui/query/query_screen.h"
 
 #include <format>
 #include <memory>
