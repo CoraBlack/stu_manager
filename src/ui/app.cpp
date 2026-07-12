@@ -39,11 +39,11 @@ void Application::run() {
 
     auto main_screen = create_main_screen();
     auto student_cmp = student_screen(db_, go_back);
-    auto course_cmp = course_screen(db_, go_back);
-    auto grade_cmp = grade_screen(db_, go_back);
-    auto query_cmp = query_screen(db_, go_back);
-    auto report_cmp = report_screen(db_, go_back);
-    auto export_cmp = create_export_screen();
+    auto course_cmp  = course_screen(db_, go_back);
+    auto grade_cmp   = grade_screen(db_, go_back);
+    auto query_cmp   = query_screen(db_, go_back);
+    auto report_cmp  = report_screen(db_, go_back);
+    auto export_cmp  = create_export_screen();
 
     auto component = Renderer([&] {
         switch (active_screen_) {
