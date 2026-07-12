@@ -22,6 +22,7 @@ auto grade_screen(Database &db) -> ftxui::Component {
         int selected = 0;
         int selected_student = 0;
         int selected_course = 0;
+        int form_focus = 0;
         std::string input_score;
         std::string input_semester;
         std::string status_msg;
@@ -149,19 +150,24 @@ auto grade_screen(Database &db) -> ftxui::Component {
 
     auto render_form = [s, render_student_selector, render_course_selector, score_input, semester_input, save_btn,
                         cancel_btn] {
+        auto f = s->form_focus;
         return vbox({
             text(s->mode == GradeMode::kAdd ? "  录入成绩" : "  编辑成绩") | bold,
             separator(),
             hbox({
-                vbox({text(" 选择学生:") | bold, render_student_selector() | border | size(WIDTH, GREATER_THAN, 22),
-                      text("  ↑↓ 选择") | dim}),
+                vbox({text(" 选择学生:") | (f == 0 ? bold | color(Color::Cyan) : nothing),
+                      render_student_selector() | border | (f == 0 ? color(Color::Cyan) : nothing) | size(WIDTH, GREATER_THAN, 22),
+                      text("  ↑↓ 选择") | (f == 0 ? bold : dim)}),
                 separator(),
-                vbox({text(" 选择课程:") | bold, render_course_selector() | border | size(WIDTH, GREATER_THAN, 22),
-                      text("  ↑↓ 选择") | dim}),
+                vbox({text(" 选择课程:") | (f == 1 ? bold | color(Color::Cyan) : nothing),
+                      render_course_selector() | border | (f == 1 ? color(Color::Cyan) : nothing) | size(WIDTH, GREATER_THAN, 22),
+                      text("  ↑↓ 选择") | (f == 1 ? bold : dim)}),
             }),
             separator(),
-            hbox({text("  分数: "), score_input->Render()}),
-            hbox({text("  学期: "), semester_input->Render()}),
+            hbox({text("  分数: ") | (f == 2 ? bold | color(Color::Cyan) : nothing),
+                  score_input->Render() | (f == 2 ? border : nothing)}),
+            hbox({text("  学期: ") | (f == 3 ? bold | color(Color::Cyan) : nothing),
+                  semester_input->Render() | (f == 3 ? border : nothing)}),
             text(""),
             hbox({save_btn->Render(), text("  "), cancel_btn->Render()}),
         }) | border;
@@ -190,7 +196,7 @@ auto grade_screen(Database &db) -> ftxui::Component {
         }) | border;
     });
 
-    main_component |= CatchEvent([&db, s](Event event) {
+    main_component |= CatchEvent([&db, s, score_input, semester_input, save_btn, cancel_btn](Event event) {
         if (s->mode == GradeMode::kView) {
             if (event == Event::Character('a')) {
                 if (s->students.empty() || s->courses.empty()) {
@@ -202,6 +208,7 @@ auto grade_screen(Database &db) -> ftxui::Component {
                 s->input_semester.clear();
                 s->selected_student = 0;
                 s->selected_course = 0;
+                s->form_focus = 0;
                 s->students = db.get_all_students();
                 s->courses = db.get_all_courses();
                 s->status_msg.clear();
@@ -212,6 +219,7 @@ auto grade_screen(Database &db) -> ftxui::Component {
                 auto &g = s->grades[s->selected];
                 s->input_score = std::format("{:.1f}", g.score);
                 s->input_semester = g.semester;
+                s->form_focus = 0;
                 s->students = db.get_all_students();
                 s->courses = db.get_all_courses();
                 s->status_msg.clear();
@@ -244,34 +252,46 @@ auto grade_screen(Database &db) -> ftxui::Component {
                 return true;
             }
         } else {
+            constexpr int kFocusCount = 6;
             if (event == Event::ArrowUp) {
-                if (s->selected_student > 0) {
+                if (s->form_focus == 0 && s->selected_student > 0) {
                     --s->selected_student;
                     return true;
                 }
-                if (s->selected_course > 0) {
+                if (s->form_focus == 1 && s->selected_course > 0) {
                     --s->selected_course;
                     return true;
                 }
-                return false;
+                s->form_focus = (s->form_focus + kFocusCount - 1) % kFocusCount;
+                return true;
             }
             if (event == Event::ArrowDown) {
-                if (s->selected_student < static_cast<int>(s->students.size()) - 1) {
+                if (s->form_focus == 0 && s->selected_student < static_cast<int>(s->students.size()) - 1) {
                     ++s->selected_student;
                     return true;
                 }
-                if (s->selected_course < static_cast<int>(s->courses.size()) - 1) {
+                if (s->form_focus == 1 && s->selected_course < static_cast<int>(s->courses.size()) - 1) {
                     ++s->selected_course;
                     return true;
                 }
-                return false;
+                s->form_focus = (s->form_focus + 1) % kFocusCount;
+                return true;
+            }
+            if (event == Event::Return) {
+                if (s->form_focus == 0) { s->form_focus = 1; return true; }
+                if (s->form_focus == 1) { s->form_focus = 2; return true; }
+                if (s->form_focus == 4) return save_btn->OnEvent(event);
+                if (s->form_focus == 5) return cancel_btn->OnEvent(event);
             }
             if (event == Event::Escape) {
                 s->mode = GradeMode::kView;
                 s->selected = 0;
+                s->form_focus = 0;
                 s->status_msg.clear();
                 return true;
             }
+            if (s->form_focus == 2) return score_input->OnEvent(event);
+            if (s->form_focus == 3) return semester_input->OnEvent(event);
         }
         return false;
     });
