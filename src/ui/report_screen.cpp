@@ -22,25 +22,32 @@ auto report_screen(Database &db, std::function<void()> on_back) -> ftxui::Compon
         if (stats.empty()) return text("  暂无统计数据") | dim | center;
 
         Elements header = {
-            text(" 课程名称          ") | bold, separator(),      text(" 人数 ") | bold,
-            separator(),                        text(" 平均分 ") | bold, separator(),
-            text(" 最高分 ") | bold,            separator(),      text(" 最低分 ") | bold,
-            separator(),                        text(" 及格率 ") | bold,
+            text(" 课程名称") | bold | size(WIDTH, EQUAL, 18) | center,
+            separator(),
+            text(" 人数") | bold | size(WIDTH, EQUAL, 6) | center,
+            separator(),
+            text(" 平均分") | bold | size(WIDTH, EQUAL, 7) | center,
+            separator(),
+            text(" 最高分") | bold | size(WIDTH, EQUAL, 7) | center,
+            separator(),
+            text(" 最低分") | bold | size(WIDTH, EQUAL, 7) | center,
+            separator(),
+            text(" 及格率") | bold | size(WIDTH, EQUAL, 9) | center,
         };
         Elements rows;
         for (auto &cs : stats) {
             rows.push_back(hbox({
-                text(std::format(" {:<18}", cs.course_name)),
+                text(cs.course_name) | size(WIDTH, EQUAL, 18) | center,
                 separator(),
-                text(std::format(" {:<4}", cs.student_count)),
+                text(std::to_string(cs.student_count)) | size(WIDTH, EQUAL, 6) | center,
                 separator(),
-                text(std::format(" {:<6.1f}", cs.avg_score)),
+                text(std::format("{:.1f}", cs.avg_score)) | size(WIDTH, EQUAL, 7) | center,
                 separator(),
-                text(std::format(" {:<6.1f}", cs.max_score)),
+                text(std::format("{:.1f}", cs.max_score)) | size(WIDTH, EQUAL, 7) | center,
                 separator(),
-                text(std::format(" {:<6.1f}", cs.min_score)),
+                text(std::format("{:.1f}", cs.min_score)) | size(WIDTH, EQUAL, 7) | center,
                 separator(),
-                text(std::format(" {:<6.1f}%", cs.pass_rate)),
+                text(std::format("{:.1f}%", cs.pass_rate)) | size(WIDTH, EQUAL, 9) | center,
             }));
         }
         return vbox({
@@ -55,26 +62,33 @@ auto report_screen(Database &db, std::function<void()> on_back) -> ftxui::Compon
         if (ranking.empty()) return text("  暂无排名数据") | dim | center;
 
         Elements header = {
-            text(" 排名 ") | bold,    separator(),             text(" 姓名      ") | bold,
-            separator(),             text(" 学号        ") | bold, separator(),
-            text(" 班级    ") | bold, separator(),             text(" 平均分 ") | bold,
-            separator(),             text(" 课程数 ") | bold,
+            text(" 排名") | bold | size(WIDTH, EQUAL, 6) | center,
+            separator(),
+            text(" 姓名") | bold | size(WIDTH, EQUAL, 10) | center,
+            separator(),
+            text(" 学号") | bold | size(WIDTH, EQUAL, 13) | center,
+            separator(),
+            text(" 班级") | bold | size(WIDTH, EQUAL, 8) | center,
+            separator(),
+            text(" 平均分") | bold | size(WIDTH, EQUAL, 7) | center,
+            separator(),
+            text(" 课程数") | bold | size(WIDTH, EQUAL, 7) | center,
         };
         Elements rows;
         for (int i = 0; i < static_cast<int>(ranking.size()); ++i) {
             auto &r = ranking[i];
             rows.push_back(hbox({
-                text(std::format(" {:<4}", i + 1)),
+                text(std::to_string(i + 1)) | size(WIDTH, EQUAL, 6) | center,
                 separator(),
-                text(std::format(" {:<10}", r.student_name)),
+                text(r.student_name) | size(WIDTH, EQUAL, 10) | center,
                 separator(),
-                text(std::format(" {:<12}", r.student_no)),
+                text(r.student_no) | size(WIDTH, EQUAL, 13) | center,
                 separator(),
-                text(std::format(" {:<8}", r.class_name)),
+                text(r.class_name) | size(WIDTH, EQUAL, 8) | center,
                 separator(),
-                text(std::format(" {:<6.1f}", r.avg_score)),
+                text(std::format("{:.1f}", r.avg_score)) | size(WIDTH, EQUAL, 7) | center,
                 separator(),
-                text(std::format(" {:<6}", r.course_count)),
+                text(std::to_string(r.course_count)) | size(WIDTH, EQUAL, 7) | center,
             }));
         }
         return vbox({
