@@ -113,7 +113,7 @@ auto query_screen(Database &db, std::function<void()> on_back) -> ftxui::Compone
                 text(" 学生列表") | bold,
                 render_student_list() | frame | size(HEIGHT, LESS_THAN, 14),
                 separator(),
-                text("  ↑↓ 选择  Enter 切换查询类型") | dim,
+                text("  ↑↓ 选择  Tab 切换查询类型") | dim,
                 text(""),
                 text("  " + std::format("当前: {} ({}) {}",
                                       s->students.empty() ? "无" : s->students[s->selected_student].name.c_str(),
@@ -126,7 +126,7 @@ auto query_screen(Database &db, std::function<void()> on_back) -> ftxui::Compone
                 text(" 课程列表") | bold,
                 render_course_list() | frame | size(HEIGHT, LESS_THAN, 14),
                 separator(),
-                text("  ↑↓ 选择  Enter 切换查询类型") | dim,
+                text("  ↑↓ 选择  Tab 切换查询类型") | dim,
                 text(""),
                 text("  " + std::format("当前: {} ({})",
                                       s->courses.empty() ? "无" : s->courses[s->selected_course].name.c_str(),
@@ -156,7 +156,7 @@ auto query_screen(Database &db, std::function<void()> on_back) -> ftxui::Compone
 
     main_component |= CatchEvent([s, on_back](Event event) {
         if (event == Event::Escape) { on_back(); return true; }
-        if (event == Event::Return) {
+        if (event == Event::Tab) {
             s->query_type = 1 - s->query_type;
             s->status_msg.clear();
             return true;
