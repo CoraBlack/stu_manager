@@ -1,6 +1,7 @@
 #include "course_screen.h"
 
 #include <format>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -13,59 +14,62 @@ enum class CourseMode { kView, kAdd, kEdit };
 auto course_screen(Database &db) -> ftxui::Component {
     using namespace ftxui;
 
-    auto mode = CourseMode::kView;
-    auto courses = db.get_all_courses();
-    int selected = 0;
+    struct State {
+        CourseMode mode = CourseMode::kView;
+        std::vector<Course> courses;
+        int selected = 0;
+        std::string input_name;
+        std::string input_teacher;
+        std::string input_credit;
+        std::string status_msg;
+    };
+    auto s = std::make_shared<State>();
+    s->courses = db.get_all_courses();
 
-    std::string input_name;
-    std::string input_teacher;
-    std::string input_credit;
-    std::string status_msg;
+    auto name_input = Input(&s->input_name, "课程名称");
+    auto teacher_input = Input(&s->input_teacher, "授课教师");
+    auto credit_input = Input(&s->input_credit, "学分");
 
-    auto name_input = Input(&input_name, "课程名称");
-    auto teacher_input = Input(&input_teacher, "授课教师");
-    auto credit_input = Input(&input_credit, "学分");
-
-    auto save_btn = Button("保存", [&] {
-        if (input_name.empty()) {
-            status_msg = "课程名称不能为空！";
+    auto save_btn = Button("保存", [&db, s] {
+        if (s->input_name.empty()) {
+            s->status_msg = "课程名称不能为空！";
             return;
         }
-        auto credit = input_credit.empty() ? 0.0 : std::stod(input_credit);
-        if (mode == CourseMode::kAdd) {
-            Course c{.name = input_name, .teacher = input_teacher, .credit = credit};
+        auto credit = s->input_credit.empty() ? 0.0 : std::stod(s->input_credit);
+        if (s->mode == CourseMode::kAdd) {
+            Course c{.name = s->input_name, .teacher = s->input_teacher, .credit = credit};
             if (db.insert_course(c) < 0) {
-                status_msg = "添加失败";
+                s->status_msg = "添加失败";
             } else {
-                status_msg = "添加成功";
-                courses = db.get_all_courses();
-                mode = CourseMode::kView;
+                s->status_msg = "添加成功";
+                s->courses = db.get_all_courses();
+                s->mode = CourseMode::kView;
             }
         } else {
-            if (selected >= 0 && selected < static_cast<int>(courses.size())) {
-                auto &c = courses[selected];
-                c.name = input_name;
-                c.teacher = input_teacher;
+            if (s->selected >= 0 && s->selected < static_cast<int>(s->courses.size())) {
+                auto &c = s->courses[s->selected];
+                c.name = s->input_name;
+                c.teacher = s->input_teacher;
                 c.credit = credit;
                 if (db.update_course(c)) {
-                    status_msg = "修改成功";
-                    courses = db.get_all_courses();
-                    mode = CourseMode::kView;
+                    s->status_msg = "修改成功";
+                    s->courses = db.get_all_courses();
+                    s->mode = CourseMode::kView;
                 } else {
-                    status_msg = "修改失败";
+                    s->status_msg = "修改失败";
                 }
             }
         }
     });
 
-    auto cancel_btn = Button("取消", [&] {
-        mode = CourseMode::kView;
-        status_msg.clear();
+    auto cancel_btn = Button("取消", [s] {
+        s->mode = CourseMode::kView;
+        s->status_msg.clear();
     });
 
     auto form_container = Container::Vertical({name_input, teacher_input, credit_input, save_btn, cancel_btn});
 
-    auto render_table = [&] {
+    auto render_table = [s] {
         Elements header = {
             text(" ID  ") | bold,
             separator(),
@@ -76,10 +80,10 @@ auto course_screen(Database &db) -> ftxui::Component {
             text(" 学分  ") | bold,
         };
         Elements rows;
-        for (int i = 0; i < static_cast<int>(courses.size()); ++i) {
-            auto &c = courses[i];
-            auto style = (i == selected) ? inverted : nothing;
-            auto prefix = (i == selected) ? ">" : " ";
+        for (int i = 0; i < static_cast<int>(s->courses.size()); ++i) {
+            auto &c = s->courses[i];
+            auto style = (i == s->selected) ? inverted : nothing;
+            auto prefix = (i == s->selected) ? ">" : " ";
             rows.push_back(hbox({
                 text(std::format("{} {:<4}", prefix, c.id)) | style,
                 separator(),
@@ -97,9 +101,9 @@ auto course_screen(Database &db) -> ftxui::Component {
         });
     };
 
-    auto render_form = [&] {
+    auto render_form = [s, &name_input, &teacher_input, &credit_input, &save_btn, &cancel_btn] {
         return vbox({
-            text(mode == CourseMode::kAdd ? "  添加课程" : "  编辑课程") | bold,
+            text(s->mode == CourseMode::kAdd ? "  添加课程" : "  编辑课程") | bold,
             separator(),
             hbox({text("  名称: "), name_input->Render()}),
             hbox({text("  教师: "), teacher_input->Render()}),
@@ -109,8 +113,8 @@ auto course_screen(Database &db) -> ftxui::Component {
         }) | border;
     };
 
-    auto main_component = Renderer(form_container, [&] {
-        if (mode == CourseMode::kView) {
+    auto main_component = Renderer(form_container, [s, &render_table, &render_form] {
+        if (s->mode == CourseMode::kView) {
             return vbox({
                 text("  课程信息管理") | bold,
                 separator(),
@@ -119,7 +123,7 @@ auto course_screen(Database &db) -> ftxui::Component {
                 hbox({
                     text("  a:添加  e:编辑  d:删除  Esc:返回") | dim,
                     text("  "),
-                    text(status_msg) | color(Color::Green),
+                    text(s->status_msg) | color(Color::Green),
                 }),
             }) | border;
         }
@@ -128,59 +132,59 @@ auto course_screen(Database &db) -> ftxui::Component {
             separator(),
             render_form(),
             text(""),
-            text("  " + status_msg) | color(Color::Red),
+            text("  " + s->status_msg) | color(Color::Red),
         }) | border;
     });
 
-    main_component |= CatchEvent([&](Event event) {
-        if (mode == CourseMode::kView) {
+    main_component |= CatchEvent([&db, s](Event event) {
+        if (s->mode == CourseMode::kView) {
             if (event == Event::Character('a')) {
-                mode = CourseMode::kAdd;
-                input_name.clear();
-                input_teacher.clear();
-                input_credit.clear();
-                status_msg.clear();
+                s->mode = CourseMode::kAdd;
+                s->input_name.clear();
+                s->input_teacher.clear();
+                s->input_credit.clear();
+                s->status_msg.clear();
                 return true;
             }
-            if ((event == Event::Character('e') || event == Event::Return) && !courses.empty()) {
-                mode = CourseMode::kEdit;
-                auto &c = courses[selected];
-                input_name = c.name;
-                input_teacher = c.teacher;
-                input_credit = std::format("{:.1f}", c.credit);
-                status_msg.clear();
+            if ((event == Event::Character('e') || event == Event::Return) && !s->courses.empty()) {
+                s->mode = CourseMode::kEdit;
+                auto &c = s->courses[s->selected];
+                s->input_name = c.name;
+                s->input_teacher = c.teacher;
+                s->input_credit = std::format("{:.1f}", c.credit);
+                s->status_msg.clear();
                 return true;
             }
-            if (event == Event::Character('d') && !courses.empty()) {
-                if (db.delete_course(courses[selected].id)) {
-                    status_msg = "删除成功";
-                    courses = db.get_all_courses();
-                    if (selected >= static_cast<int>(courses.size())) selected = 0;
+            if (event == Event::Character('d') && !s->courses.empty()) {
+                if (db.delete_course(s->courses[s->selected].id)) {
+                    s->status_msg = "删除成功";
+                    s->courses = db.get_all_courses();
+                    if (s->selected >= static_cast<int>(s->courses.size())) s->selected = 0;
                 } else {
-                    status_msg = "删除失败";
+                    s->status_msg = "删除失败";
                 }
                 return true;
             }
-            if (event == Event::ArrowUp && selected > 0) {
-                --selected;
+            if (event == Event::ArrowUp && s->selected > 0) {
+                --s->selected;
                 return true;
             }
-            if (event == Event::ArrowDown && selected < static_cast<int>(courses.size()) - 1) {
-                ++selected;
+            if (event == Event::ArrowDown && s->selected < static_cast<int>(s->courses.size()) - 1) {
+                ++s->selected;
                 return true;
             }
-            if (event == Event::Character('j') && selected < static_cast<int>(courses.size()) - 1) {
-                ++selected;
+            if (event == Event::Character('j') && s->selected < static_cast<int>(s->courses.size()) - 1) {
+                ++s->selected;
                 return true;
             }
-            if (event == Event::Character('k') && selected > 0) {
-                --selected;
+            if (event == Event::Character('k') && s->selected > 0) {
+                --s->selected;
                 return true;
             }
         } else {
             if (event == Event::Escape) {
-                mode = CourseMode::kView;
-                status_msg.clear();
+                s->mode = CourseMode::kView;
+                s->status_msg.clear();
                 return true;
             }
         }

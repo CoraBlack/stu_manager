@@ -1,6 +1,7 @@
 #include "report_screen.h"
 
 #include <format>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -11,9 +12,12 @@
 auto report_screen(Database &db) -> ftxui::Component {
     using namespace ftxui;
 
-    int report_type = 0;
+    struct State {
+        int report_type = 0;
+    };
+    auto s = std::make_shared<State>();
 
-    auto render_course_stats = [&] {
+    auto render_course_stats = [&db] {
         auto stats = db.get_course_statistics();
         if (stats.empty()) return text("  暂无统计数据") | dim | center;
 
@@ -24,19 +28,19 @@ auto report_screen(Database &db) -> ftxui::Component {
             separator(),                        text(" 及格率 ") | bold,
         };
         Elements rows;
-        for (auto &s : stats) {
+        for (auto &cs : stats) {
             rows.push_back(hbox({
-                text(std::format(" {:<18}", s.course_name)),
+                text(std::format(" {:<18}", cs.course_name)),
                 separator(),
-                text(std::format(" {:<4}", s.student_count)),
+                text(std::format(" {:<4}", cs.student_count)),
                 separator(),
-                text(std::format(" {:<6.1f}", s.avg_score)),
+                text(std::format(" {:<6.1f}", cs.avg_score)),
                 separator(),
-                text(std::format(" {:<6.1f}", s.max_score)),
+                text(std::format(" {:<6.1f}", cs.max_score)),
                 separator(),
-                text(std::format(" {:<6.1f}", s.min_score)),
+                text(std::format(" {:<6.1f}", cs.min_score)),
                 separator(),
-                text(std::format(" {:<6.1f}%", s.pass_rate)),
+                text(std::format(" {:<6.1f}%", cs.pass_rate)),
             }));
         }
         return vbox({
@@ -46,7 +50,7 @@ auto report_screen(Database &db) -> ftxui::Component {
         });
     };
 
-    auto render_student_ranking = [&] {
+    auto render_student_ranking = [&db] {
         auto ranking = db.get_student_ranking();
         if (ranking.empty()) return text("  暂无排名数据") | dim | center;
 
@@ -80,13 +84,13 @@ auto report_screen(Database &db) -> ftxui::Component {
         });
     };
 
-    auto main_component = Renderer([&] {
+    auto main_component = Renderer([s, &render_course_stats, &render_student_ranking] {
         auto tabs = hbox({
-            text((report_type == 0) ? " [课程统计]" : "  课程统计  ") | (report_type == 0 ? bold : nothing),
-            text((report_type == 1) ? " [学生排名]" : "  学生排名  ") | (report_type == 1 ? bold : nothing),
+            text((s->report_type == 0) ? " [课程统计]" : "  课程统计  ") | (s->report_type == 0 ? bold : nothing),
+            text((s->report_type == 1) ? " [学生排名]" : "  学生排名  ") | (s->report_type == 1 ? bold : nothing),
         });
 
-        auto content = (report_type == 0) ? render_course_stats() : render_student_ranking();
+        auto content = (s->report_type == 0) ? render_course_stats() : render_student_ranking();
 
         return vbox({
             text("  统计报表") | bold,
@@ -99,9 +103,9 @@ auto report_screen(Database &db) -> ftxui::Component {
         }) | border;
     });
 
-    main_component |= CatchEvent([&](Event event) {
+    main_component |= CatchEvent([s](Event event) {
         if (event == Event::Tab || event == Event::Return) {
-            report_type = 1 - report_type;
+            s->report_type = 1 - s->report_type;
             return true;
         }
         return false;

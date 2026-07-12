@@ -1,6 +1,7 @@
 #include "student_screen.h"
 
 #include <format>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -13,59 +14,62 @@ enum class StudentMode { kView, kAdd, kEdit };
 auto student_screen(Database &db) -> ftxui::Component {
     using namespace ftxui;
 
-    auto mode = StudentMode::kView;
-    auto students = db.get_all_students();
-    int selected = 0;
+    struct State {
+        StudentMode mode = StudentMode::kView;
+        std::vector<Student> students;
+        int selected = 0;
+        std::string input_name;
+        std::string input_no;
+        std::string input_class;
+        std::string status_msg;
+    };
+    auto s = std::make_shared<State>();
+    s->students = db.get_all_students();
 
-    std::string input_name;
-    std::string input_no;
-    std::string input_class;
-    std::string status_msg;
+    auto name_input = Input(&s->input_name, "姓名");
+    auto no_input = Input(&s->input_no, "学号");
+    auto class_input = Input(&s->input_class, "班级");
 
-    auto name_input = Input(&input_name, "姓名");
-    auto no_input = Input(&input_no, "学号");
-    auto class_input = Input(&input_class, "班级");
-
-    auto save_btn = Button("保存", [&] {
-        if (input_name.empty() || input_no.empty() || input_class.empty()) {
-            status_msg = "所有字段不能为空！";
+    auto save_btn = Button("保存", [&db, s] {
+        if (s->input_name.empty() || s->input_no.empty() || s->input_class.empty()) {
+            s->status_msg = "所有字段不能为空！";
             return;
         }
-        if (mode == StudentMode::kAdd) {
-            Student s{.name = input_name, .student_no = input_no, .class_name = input_class};
-            auto id = db.insert_student(s);
+        if (s->mode == StudentMode::kAdd) {
+            Student stu{.name = s->input_name, .student_no = s->input_no, .class_name = s->input_class};
+            auto id = db.insert_student(stu);
             if (id < 0) {
-                status_msg = "添加失败，学号可能重复";
+                s->status_msg = "添加失败，学号可能重复";
             } else {
-                status_msg = "添加成功";
-                students = db.get_all_students();
-                mode = StudentMode::kView;
+                s->status_msg = "添加成功";
+                s->students = db.get_all_students();
+                s->mode = StudentMode::kView;
             }
         } else {
-            if (selected >= 0 && selected < static_cast<int>(students.size())) {
-                auto &s = students[selected];
-                s.name = input_name;
-                s.student_no = input_no;
-                s.class_name = input_class;
-                if (db.update_student(s)) {
-                    status_msg = "修改成功";
-                    students = db.get_all_students();
-                    mode = StudentMode::kView;
+            if (s->selected >= 0 && s->selected < static_cast<int>(s->students.size())) {
+                auto &stu = s->students[s->selected];
+                stu.name = s->input_name;
+                stu.student_no = s->input_no;
+                stu.class_name = s->input_class;
+                if (db.update_student(stu)) {
+                    s->status_msg = "修改成功";
+                    s->students = db.get_all_students();
+                    s->mode = StudentMode::kView;
                 } else {
-                    status_msg = "修改失败，学号可能重复";
+                    s->status_msg = "修改失败，学号可能重复";
                 }
             }
         }
     });
 
-    auto cancel_btn = Button("取消", [&] {
-        mode = StudentMode::kView;
-        status_msg.clear();
+    auto cancel_btn = Button("取消", [s] {
+        s->mode = StudentMode::kView;
+        s->status_msg.clear();
     });
 
     auto form_container = Container::Vertical({name_input, no_input, class_input, save_btn, cancel_btn});
 
-    auto render_table = [&] {
+    auto render_table = [s] {
         Elements header = {
             text(" ID  ") | bold,
             separator(),
@@ -76,18 +80,18 @@ auto student_screen(Database &db) -> ftxui::Component {
             text(" 班级    ") | bold,
         };
         Elements rows;
-        for (int i = 0; i < static_cast<int>(students.size()); ++i) {
-            auto &s = students[i];
-            auto style = (i == selected) ? inverted : nothing;
-            auto prefix = (i == selected) ? ">" : " ";
+        for (int i = 0; i < static_cast<int>(s->students.size()); ++i) {
+            auto &stu = s->students[i];
+            auto style = (i == s->selected) ? inverted : nothing;
+            auto prefix = (i == s->selected) ? ">" : " ";
             rows.push_back(hbox({
-                text(std::format("{} {:<4}", prefix, s.id)) | style,
+                text(std::format("{} {:<4}", prefix, stu.id)) | style,
                 separator(),
-                text(std::format(" {:<8}", s.name)) | style,
+                text(std::format(" {:<8}", stu.name)) | style,
                 separator(),
-                text(std::format(" {:<12}", s.student_no)) | style,
+                text(std::format(" {:<12}", stu.student_no)) | style,
                 separator(),
-                text(std::format(" {:<8}", s.class_name)) | style,
+                text(std::format(" {:<8}", stu.class_name)) | style,
             }));
         }
         return vbox({
@@ -97,9 +101,9 @@ auto student_screen(Database &db) -> ftxui::Component {
         });
     };
 
-    auto render_form = [&] {
+    auto render_form = [s, &name_input, &no_input, &class_input, &save_btn, &cancel_btn] {
         return vbox({
-            text(mode == StudentMode::kAdd ? "  添加学生" : "  编辑学生") | bold,
+            text(s->mode == StudentMode::kAdd ? "  添加学生" : "  编辑学生") | bold,
             separator(),
             hbox({text("  姓名: "), name_input->Render()}),
             hbox({text("  学号: "), no_input->Render()}),
@@ -109,8 +113,8 @@ auto student_screen(Database &db) -> ftxui::Component {
         }) | border;
     };
 
-    auto main_component = Renderer(form_container, [&] {
-        if (mode == StudentMode::kView) {
+    auto main_component = Renderer(form_container, [s, &render_table, &render_form] {
+        if (s->mode == StudentMode::kView) {
             return vbox({
                 text("  学生信息管理") | bold,
                 separator(),
@@ -119,7 +123,7 @@ auto student_screen(Database &db) -> ftxui::Component {
                 hbox({
                     text("  a:添加  e:编辑  d:删除  Esc:返回") | dim,
                     text("  "),
-                    text(status_msg) | color(Color::Green),
+                    text(s->status_msg) | color(Color::Green),
                 }),
             }) | border;
         }
@@ -128,59 +132,59 @@ auto student_screen(Database &db) -> ftxui::Component {
             separator(),
             render_form(),
             text(""),
-            text("  " + status_msg) | color(Color::Red),
+            text("  " + s->status_msg) | color(Color::Red),
         }) | border;
     });
 
-    main_component |= CatchEvent([&](Event event) {
-        if (mode == StudentMode::kView) {
+    main_component |= CatchEvent([&db, s](Event event) {
+        if (s->mode == StudentMode::kView) {
             if (event == Event::Character('a')) {
-                mode = StudentMode::kAdd;
-                input_name.clear();
-                input_no.clear();
-                input_class.clear();
-                status_msg.clear();
+                s->mode = StudentMode::kAdd;
+                s->input_name.clear();
+                s->input_no.clear();
+                s->input_class.clear();
+                s->status_msg.clear();
                 return true;
             }
-            if ((event == Event::Character('e') || event == Event::Return) && !students.empty()) {
-                mode = StudentMode::kEdit;
-                auto &s = students[selected];
-                input_name = s.name;
-                input_no = s.student_no;
-                input_class = s.class_name;
-                status_msg.clear();
+            if ((event == Event::Character('e') || event == Event::Return) && !s->students.empty()) {
+                s->mode = StudentMode::kEdit;
+                auto &stu = s->students[s->selected];
+                s->input_name = stu.name;
+                s->input_no = stu.student_no;
+                s->input_class = stu.class_name;
+                s->status_msg.clear();
                 return true;
             }
-            if (event == Event::Character('d') && !students.empty()) {
-                if (db.delete_student(students[selected].id)) {
-                    status_msg = "删除成功";
-                    students = db.get_all_students();
-                    if (selected >= static_cast<int>(students.size())) selected = 0;
+            if (event == Event::Character('d') && !s->students.empty()) {
+                if (db.delete_student(s->students[s->selected].id)) {
+                    s->status_msg = "删除成功";
+                    s->students = db.get_all_students();
+                    if (s->selected >= static_cast<int>(s->students.size())) s->selected = 0;
                 } else {
-                    status_msg = "删除失败";
+                    s->status_msg = "删除失败";
                 }
                 return true;
             }
-            if (event == Event::ArrowUp && selected > 0) {
-                --selected;
+            if (event == Event::ArrowUp && s->selected > 0) {
+                --s->selected;
                 return true;
             }
-            if (event == Event::ArrowDown && selected < static_cast<int>(students.size()) - 1) {
-                ++selected;
+            if (event == Event::ArrowDown && s->selected < static_cast<int>(s->students.size()) - 1) {
+                ++s->selected;
                 return true;
             }
-            if (event == Event::Character('j') && selected < static_cast<int>(students.size()) - 1) {
-                ++selected;
+            if (event == Event::Character('j') && s->selected < static_cast<int>(s->students.size()) - 1) {
+                ++s->selected;
                 return true;
             }
-            if (event == Event::Character('k') && selected > 0) {
-                --selected;
+            if (event == Event::Character('k') && s->selected > 0) {
+                --s->selected;
                 return true;
             }
         } else {
             if (event == Event::Escape) {
-                mode = StudentMode::kView;
-                status_msg.clear();
+                s->mode = StudentMode::kView;
+                s->status_msg.clear();
                 return true;
             }
             if (event == Event::Tab) {
