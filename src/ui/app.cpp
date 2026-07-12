@@ -59,7 +59,6 @@ void Application::run() {
     component |= CatchEvent([&](Event event) {
         if (active_screen_ != 0 && event == Event::Escape) {
             active_screen_ = 0;
-            menu_selected_ = 0;
             return true;
         }
         switch (active_screen_) {

@@ -78,6 +78,7 @@ auto grade_screen(Database &db) -> ftxui::Component {
 
     auto cancel_btn = Button("取消", [s] {
         s->mode = GradeMode::kView;
+        s->selected = 0;
         s->status_msg.clear();
     });
 
@@ -267,6 +268,7 @@ auto grade_screen(Database &db) -> ftxui::Component {
             }
             if (event == Event::Escape) {
                 s->mode = GradeMode::kView;
+                s->selected = 0;
                 s->status_msg.clear();
                 return true;
             }

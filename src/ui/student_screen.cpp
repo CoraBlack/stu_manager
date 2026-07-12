@@ -64,6 +64,7 @@ auto student_screen(Database &db) -> ftxui::Component {
 
     auto cancel_btn = Button("取消", [s] {
         s->mode = StudentMode::kView;
+        s->selected = 0;
         s->status_msg.clear();
     });
 
@@ -184,6 +185,7 @@ auto student_screen(Database &db) -> ftxui::Component {
         } else {
             if (event == Event::Escape) {
                 s->mode = StudentMode::kView;
+                s->selected = 0;
                 s->status_msg.clear();
                 return true;
             }
