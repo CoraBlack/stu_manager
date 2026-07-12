@@ -135,7 +135,7 @@ auto Application::create_export_screen() -> ftxui::Component {
         }
     });
 
-    return Renderer(do_export, [s, &do_export] {
+    return Renderer(do_export, [s, do_export] {
         return vbox({
             text("  数据导出") | bold,
             separator(),

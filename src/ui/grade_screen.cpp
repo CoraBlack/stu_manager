@@ -96,7 +96,7 @@ auto grade_screen(Database &db) -> ftxui::Component {
         return "未知";
     };
 
-    auto render_table = [s, &get_student_name, &get_course_name] {
+    auto render_table = [s, get_student_name, get_course_name] {
         Elements header = {
             text(" ID  ") | bold,     separator(),        text(" 学生     ") | bold,
             separator(),             text(" 课程        ") | bold, separator(),
@@ -146,8 +146,8 @@ auto grade_screen(Database &db) -> ftxui::Component {
         return vbox(std::move(items));
     };
 
-    auto render_form = [s, &render_student_selector, &render_course_selector, &score_input, &semester_input, &save_btn,
-                        &cancel_btn] {
+    auto render_form = [s, render_student_selector, render_course_selector, score_input, semester_input, save_btn,
+                        cancel_btn] {
         return vbox({
             text(s->mode == GradeMode::kAdd ? "  录入成绩" : "  编辑成绩") | bold,
             separator(),
@@ -166,7 +166,7 @@ auto grade_screen(Database &db) -> ftxui::Component {
         }) | border;
     };
 
-    auto main_component = Renderer(form_container, [s, &render_table, &render_form] {
+    auto main_component = Renderer(form_container, [s, render_table, render_form] {
         if (s->mode == GradeMode::kView) {
             return vbox({
                 text("  成绩录入与管理") | bold,

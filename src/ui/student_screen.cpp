@@ -101,7 +101,7 @@ auto student_screen(Database &db) -> ftxui::Component {
         });
     };
 
-    auto render_form = [s, &name_input, &no_input, &class_input, &save_btn, &cancel_btn] {
+    auto render_form = [s, name_input, no_input, class_input, save_btn, cancel_btn] {
         return vbox({
             text(s->mode == StudentMode::kAdd ? "  添加学生" : "  编辑学生") | bold,
             separator(),
@@ -113,7 +113,7 @@ auto student_screen(Database &db) -> ftxui::Component {
         }) | border;
     };
 
-    auto main_component = Renderer(form_container, [s, &render_table, &render_form] {
+    auto main_component = Renderer(form_container, [s, render_table, render_form] {
         if (s->mode == StudentMode::kView) {
             return vbox({
                 text("  学生信息管理") | bold,

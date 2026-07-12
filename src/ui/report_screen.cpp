@@ -84,7 +84,7 @@ auto report_screen(Database &db) -> ftxui::Component {
         });
     };
 
-    auto main_component = Renderer([s, &render_course_stats, &render_student_ranking] {
+    auto main_component = Renderer([s, render_course_stats, render_student_ranking] {
         auto tabs = hbox({
             text((s->report_type == 0) ? " [课程统计]" : "  课程统计  ") | (s->report_type == 0 ? bold : nothing),
             text((s->report_type == 1) ? " [学生排名]" : "  学生排名  ") | (s->report_type == 1 ? bold : nothing),

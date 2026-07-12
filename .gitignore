@@ -2,3 +2,9 @@
 .vscode/
 build/
 stu_manager.db
+AGENTS.md
+course_stats.csv
+courses.csv
+grades.csv
+student_ranking.csv
+students.csv

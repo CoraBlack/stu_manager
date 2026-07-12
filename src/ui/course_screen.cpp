@@ -101,7 +101,7 @@ auto course_screen(Database &db) -> ftxui::Component {
         });
     };
 
-    auto render_form = [s, &name_input, &teacher_input, &credit_input, &save_btn, &cancel_btn] {
+    auto render_form = [s, name_input, teacher_input, credit_input, save_btn, cancel_btn] {
         return vbox({
             text(s->mode == CourseMode::kAdd ? "  添加课程" : "  编辑课程") | bold,
             separator(),
@@ -113,7 +113,7 @@ auto course_screen(Database &db) -> ftxui::Component {
         }) | border;
     };
 
-    auto main_component = Renderer(form_container, [s, &render_table, &render_form] {
+    auto main_component = Renderer(form_container, [s, render_table, render_form] {
         if (s->mode == CourseMode::kView) {
             return vbox({
                 text("  课程信息管理") | bold,

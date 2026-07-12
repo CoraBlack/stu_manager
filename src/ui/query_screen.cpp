@@ -100,8 +100,8 @@ auto query_screen(Database &db) -> ftxui::Component {
         });
     };
 
-    auto main_component = Renderer([s, &render_student_list, &render_course_list, &render_student_query,
-                                   &render_course_query] {
+    auto main_component = Renderer([s, render_student_list, render_course_list, render_student_query,
+                                   render_course_query] {
         auto tabs = hbox({
             text((s->query_type == 0) ? " [按学生查]" : "  按学生查  ") | (s->query_type == 0 ? bold : nothing),
             text((s->query_type == 1) ? " [按课程查]" : "  按课程查  ") | (s->query_type == 1 ? bold : nothing),
