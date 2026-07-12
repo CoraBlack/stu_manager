@@ -9,7 +9,7 @@
 #include "ftxui/component/event.hpp"
 #include "ftxui/dom/elements.hpp"
 
-auto report_screen(Database &db) -> ftxui::Component {
+auto report_screen(Database &db, std::function<void()> on_back) -> ftxui::Component {
     using namespace ftxui;
 
     struct State {
@@ -103,7 +103,8 @@ auto report_screen(Database &db) -> ftxui::Component {
         }) | border;
     });
 
-    main_component |= CatchEvent([s](Event event) {
+    main_component |= CatchEvent([s, on_back](Event event) {
+        if (event == Event::Escape) { on_back(); return true; }
         if (event == Event::Tab || event == Event::Return) {
             s->report_type = 1 - s->report_type;
             return true;

@@ -11,7 +11,7 @@
 
 enum class StudentMode { kView, kAdd, kEdit };
 
-auto student_screen(Database &db) -> ftxui::Component {
+auto student_screen(Database &db, std::function<void()> on_back) -> ftxui::Component {
     using namespace ftxui;
 
     struct State {
@@ -137,8 +137,9 @@ auto student_screen(Database &db) -> ftxui::Component {
         }) | border;
     });
 
-    main_component |= CatchEvent([&db, s](Event event) {
+    main_component |= CatchEvent([&db, s, on_back](Event event) {
         if (s->mode == StudentMode::kView) {
+            if (event == Event::Escape) { on_back(); return true; }
             if (event == Event::Character('a')) {
                 s->mode = StudentMode::kAdd;
                 s->input_name.clear();

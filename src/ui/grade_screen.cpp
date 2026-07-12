@@ -11,7 +11,7 @@
 
 enum class GradeMode { kView, kAdd, kEdit };
 
-auto grade_screen(Database &db) -> ftxui::Component {
+auto grade_screen(Database &db, std::function<void()> on_back) -> ftxui::Component {
     using namespace ftxui;
 
     struct State {
@@ -202,8 +202,9 @@ auto grade_screen(Database &db) -> ftxui::Component {
         }) | border;
     });
 
-    main_component |= CatchEvent([&db, s, score_input, semester_input, save_btn, cancel_btn](Event event) {
+    main_component |= CatchEvent([&db, s, score_input, semester_input, save_btn, cancel_btn, on_back](Event event) {
         if (s->mode == GradeMode::kView) {
+            if (event == Event::Escape) { on_back(); return true; }
             if (event == Event::Character('a')) {
                 if (s->students.empty() || s->courses.empty()) {
                     s->status_msg = "请先在学生/课程管理中录入数据！";

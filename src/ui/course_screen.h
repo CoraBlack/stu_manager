@@ -1,5 +1,7 @@
 #pragma once
 
+#include <functional>
+
 #include "db/database.h"
 
 namespace ftxui {
@@ -7,4 +9,4 @@ class ComponentBase;
 using Component = std::shared_ptr<ComponentBase>;
 }  // namespace ftxui
 
-auto course_screen(Database &db) -> ftxui::Component;
+auto course_screen(Database &db, std::function<void()> on_back) -> ftxui::Component;

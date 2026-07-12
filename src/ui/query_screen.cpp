@@ -9,7 +9,7 @@
 #include "ftxui/component/event.hpp"
 #include "ftxui/dom/elements.hpp"
 
-auto query_screen(Database &db) -> ftxui::Component {
+auto query_screen(Database &db, std::function<void()> on_back) -> ftxui::Component {
     using namespace ftxui;
 
     struct State {
@@ -152,7 +152,8 @@ auto query_screen(Database &db) -> ftxui::Component {
         }) | border;
     });
 
-    main_component |= CatchEvent([s](Event event) {
+    main_component |= CatchEvent([s, on_back](Event event) {
+        if (event == Event::Escape) { on_back(); return true; }
         if (event == Event::Return) {
             s->query_type = 1 - s->query_type;
             s->status_msg.clear();

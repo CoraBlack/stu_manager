@@ -35,12 +35,14 @@ void Application::run() {
     using namespace ftxui;
     screen_ = std::make_unique<ScreenInteractive>(ScreenInteractive::Fullscreen());
 
+    auto go_back = [&] { active_screen_ = 0; };
+
     auto main_screen = create_main_screen();
-    auto student_cmp = student_screen(db_);
-    auto course_cmp = course_screen(db_);
-    auto grade_cmp = grade_screen(db_);
-    auto query_cmp = query_screen(db_);
-    auto report_cmp = report_screen(db_);
+    auto student_cmp = student_screen(db_, go_back);
+    auto course_cmp = course_screen(db_, go_back);
+    auto grade_cmp = grade_screen(db_, go_back);
+    auto query_cmp = query_screen(db_, go_back);
+    auto report_cmp = report_screen(db_, go_back);
     auto export_cmp = create_export_screen();
 
     auto component = Renderer([&] {
@@ -57,10 +59,6 @@ void Application::run() {
     });
 
     component |= CatchEvent([&](Event event) {
-        if (active_screen_ != 0 && event == Event::Escape) {
-            active_screen_ = 0;
-            return true;
-        }
         switch (active_screen_) {
             case 0: return main_screen->OnEvent(event);
             case 1: return student_cmp->OnEvent(event);
