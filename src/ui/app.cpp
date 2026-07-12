@@ -43,7 +43,7 @@ void Application::run() {
     auto grade_cmp   = grade_screen(db_, go_back);
     auto query_cmp   = query_screen(db_, go_back);
     auto report_cmp  = report_screen(db_, go_back);
-    auto export_cmp  = create_export_screen();
+    auto export_cmp = create_export_screen(go_back);
 
     auto component = Renderer([&] {
         switch (active_screen_) {
@@ -113,7 +113,7 @@ auto Application::create_main_screen() -> ftxui::Component {
     });
 }
 
-auto Application::create_export_screen() -> ftxui::Component {
+auto Application::create_export_screen(std::function<void()> on_back) -> ftxui::Component {
     using namespace ftxui;
 
     struct State {
@@ -132,7 +132,7 @@ auto Application::create_export_screen() -> ftxui::Component {
         }
     });
 
-    return Renderer(do_export, [s, do_export] {
+    auto component = Renderer(do_export, [s, do_export] {
         return vbox({
             text("  数据导出") | bold,
             separator(),
@@ -150,4 +150,11 @@ auto Application::create_export_screen() -> ftxui::Component {
             text("  Esc:返回") | dim,
         }) | border | center;
     });
+
+    component |= CatchEvent([on_back](Event event) {
+        if (event == Event::Escape) { on_back(); return true; }
+        return false;
+    });
+
+    return component;
 }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -17,7 +18,7 @@ public:
 
 private:
     auto create_main_screen() -> ftxui::Component;
-    auto create_export_screen() -> ftxui::Component;
+    auto create_export_screen(std::function<void()> on_back) -> ftxui::Component;
 
     Database db_;
     std::unique_ptr<ftxui::ScreenInteractive> screen_;
