@@ -1,0 +1,6 @@
+[submodule "third_party/FTXUI"]
+	path = third_party/FTXUI
+	url = https://github.com/ArthurSonzogni/FTXUI.git
+[submodule "third_party/sqlite"]
+	path = third_party/sqlite
+	url = https://github.com/azadkuh/sqlite-amalgamation.git
